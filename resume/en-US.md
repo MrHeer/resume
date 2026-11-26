@@ -33,24 +33,32 @@ description: "Linming He — Full-Stack Developer with expertise in React, TypeS
 
 ### Front-end Development
 
-- **Frameworks**: React / Next.js / Vue 3 / Angular / Flutter
+- **Frameworks**: React 19 / Next.js 16 / TanStack Start / Vue 3 / Angular / Flutter
+- **Data Layer**: TanStack Query / TanStack Table
 - **State Management**: Recoil / Jotai / Redux / MobX
-- **UI Components**: shadcn/ui (React + Vue), Ant Design, Forui
+- **UI Components**: shadcn/ui (React + Vue), Ant Design, Forui, fumadocs
 - **Visualization**: D3.js, ECharts
 - **Animation**: motion / react-spring / FLIP
 
 ### Engineering
 
 - **Languages**: TypeScript / Dart / Rust / ReScript / Java / Go / C
+- **Backend**: NestJS / gRPC / RocketMQ / Redis (caching and hot-reloaded config)
 - **Utilities**: Ramda / Lodash / fp-ts
-- **Testing**: Jest / Enzyme / Testing Library
-- **Build Tools**: pnpm / yarn / npm / Turborepo
+- **Testing**: Vitest / Jest / Testing Library
+- **Build & Delivery**: pnpm / Turborepo / Docker / nginx / static export
 
 ### Infrastructure
 
 - **Version Control**: Git (branch management, Rebase, Cherry-pick)
 - **Runtimes**: Tokio (async), Electron
-- **Database**: RxDB (Local First)
+- **Database**: RxDB (Local First) / Redis
+
+### Engineering Standards & AI Collaboration
+
+- **Conventions first**: wrote `AGENTS.md` for 5 projects (**1,797** lines total), turning command lists, directory conventions, pre-commit checks, and routing / styling / API rules into one text that both people and AI collaborators follow
+- **Make generated code verifiable**: contract-driven clients (OpenAPI / proto) plus strict typecheck and lint / prettier gates, so AI output must compile and typecheck before it can be committed
+- **Parallel and reviewable**: one isolated worktree per requirement; conventional commits (50%+ feat, ~10% refactor) with change-scoped checks, so every commit can be reviewed and reverted on its own
 
 ---
 
@@ -58,61 +66,80 @@ description: "Linming He — Full-Stack Developer with expertise in React, TypeS
 
 ### Shuihua Group (2025 ~ Now) **Senior Front-end Engineer**
 
-#### [Compute Platform](https://do.top)
+Owned seven projects end to end over 14 months — requirements → interaction and visual design → architecture → implementation → delivery — shipping **1,800** commits and roughly **142k lines** of hand-written code across front-end architecture, NestJS microservices, and a Rust market data pipeline.
 
-Turborepo Monorepo project that aggregates multiple large language model APIs and provides a unified calling interface.
+#### [Shuihua Platform](https://do.top) (horizon, 2026.05 ~ Now)
 
-- Designed and led the entire front-end and back-end architecture: front-end based on **TanStack Start**, back-end based on **NestJS**, adopting microservices architecture design, clarifying service boundaries and communication protocols
-- Designed billing system architecture: recording usage based on API Key, supporting per-token and per-request billing
-- Designed API Key management mechanism: implementing key generation, permission control, usage statistics, and quota management
-- Designed GPU configuration management page: displaying GPU resource usage and supporting configuration modification
-- Implemented model detail page: displaying model parameters, performance metrics, and call statistics
-- Developed chat feature: integrating multi-model switching, context management, and streaming responses
-- Exposed gRPC services for internal system calls
-- Encapsulated Proto package: defining unified data structures and interface specifications
+Three product lines sold by the AI platform (LLM Token Factory / GPU Rental / Cloud Engine), each with its own console and documentation site — six independently deployable sites released from one repository.
 
-#### Market Data
+- Designed the multi-product monorepo: pnpm + Turbo managing 6 apps and 5 shared packages; product lines **deliberately do not import each other**, trading controlled duplication for real decoupling, with the boundary rule written into the repository conventions
+- Gave each product line its own UI preset and theme tokens (luma / sera), with component source shipped alongside the preset; product identity is fixed at build time, removing a whole class of runtime theme problems
+- Built SSR on **TanStack Start** (Nitro) with server functions: sessions and backend tokens are handled entirely on the server, so **credentials never reach the browser**
+- Contract-driven front end: OpenAPI → hey-api generates the manager / chat / cms clients, so types are never hand-written and interface changes **surface at compile time**
+- Shipped consoles and documentation together from the same repository (fumadocs + 32 MDX articles), so docs never lag behind interface changes
+- Delivered 101 UI components; **564** personal commits (**94%** of the repository) and **44,722** lines
+
+#### AI Cloud Platform (matrix, 2025.12 ~ 2026.03)
+
+AI cloud platform of NestJS microservices, a gateway, and a console; joined at zero to build the server-side architecture and the management consoles.
+
+- Designed the unified gateway entry: JWT guard, API Key authentication, quota checks and usage reporting, permission sync with Redis caching, and about **110** proxied routes
+- Defined and implemented the contracts of 4 microservices (account / billing / resource / chat): 7 protos and **64** RPCs
+- Designed billing and API Key management: per-token / per-request metering, key generation, permission control, usage statistics, and quota management
+- Implemented the GPU / model / user / role / API Key consoles across 18 routes
+- 5 microservices, **44,033** lines; **121** personal commits (221 across the team)
+
+#### Market Data (quotation, 2026.04 ~ 2026.05)
 
 Real-time market data processing system that receives third-party market data through trans_sdk, converts it to protobuf format, and distributes it to multiple downstream message queues.
 
-- Designed and implemented Per-Symbol Task architecture: allocating independent sending tasks for each trading symbol to ensure message ordering within the same symbol, **improving system throughput**
+- Designed a single-producer / multi-consumer pipeline with backpressure: broadcast (capacity 5000) → an independent task and bounded channel per downstream, so **a slow consumer cannot stall collection**; dedicated per-symbol tasks preserve ordering within a symbol
 - Designed Fallback mechanism: caching messages locally during disconnection and sending them in order after recovery to ensure zero data loss
-- Implemented high-performance data processing based on [Tokio](https://tokio.rs) async runtime
-- Called Qianlong Market Data SDK via FFI (C++), fixed `.so` dynamic library RPATH compatibility issues
-- Supported multiple message queue publishing: Kafka (lz4 compression, idempotent sending), ZMQ (multi-part messages), File (CSV format with automatic rotation)
-- Implemented Lifecycle graceful shutdown mechanism to coordinate orderly exit of all workers
-- Used `Decimal` type instead of `f64` for precise financial calculations
+- Called Qianlong Market Data SDK via FFI (C++) and fixed `.so` RPATH compatibility with `patchelf`, without which the binary would not start on another machine
+- Supported multiple downstreams: Kafka (lz4 compression, idempotent sending), ZMQ (multi-part messages), File (CSV with automatic rotation), stdout
+- Implemented Lifecycle graceful shutdown: after the shutdown broadcast, workers exit within 5s so **in-flight data is not lost**; configuration hot-reloads through Redis, so polling intervals change without a restart
+- Built on the [Tokio](https://tokio.rs) async runtime and used `Decimal` instead of `f64` for precise financial calculations; 38 Rust files, **4,505** lines
 
-#### Unified Component Library
+#### Unified Component Library (uni, 2025.10 ~ 2026.04)
 
-A unified UI component library built on [shadcn/ui](https://ui.shadcn.com) for sharing across multiple projects within the group.
+The company design system built on [shadcn/ui](https://ui.shadcn.com), split into 4 packages (`@uni/ui`, `@uni/hooks`, `@uni/lib`, `@uni/base-ui`) and consumed as workspace packages by multiple projects.
 
+- Unified the palette, spacing, radii, and dark theme; components go beyond primitives to data-grid (sorting / row drag / column filtering / column visibility / pagination), chart wrappers, date ranges, `json-diff-viewer`, and empty / loading / skeleton / error-boundary states
 - Designed and implemented a common business component library: Combobox, DataTable, Tabs, Button, etc.
 - Built Tree utility library: providing methods for tree-structured data operations, supporting function extension through `compose` pattern, **improving development efficiency**
-- Implemented advanced table features including column pinning, sorting, and filtering
-- Encapsulated FilterTree function: supporting recursive tree data filtering, **improving filtering efficiency**
+- Implemented advanced table features including column pinning, sorting, and filtering; encapsulated FilterTree for recursive tree data filtering
 - Components comply with accessibility standards, supporting keyboard navigation and focus management
+- 48 UI components and business blocks, **18,421** lines; one change propagates through every consumer, and the design language later evolved into horizon's luma / sera presets
 
-#### Data Center
+#### Data Center (datacenter, 2025.09 ~ 2026.06)
 
-Options trading data center management platform for real-time monitoring and management of options trading data.
+Options trading and market data back office covering the full flow from quotes → strategies → positions → trading → NAV → risk monitoring.
 
-- Built high-performance web application based on `Next.js 16` + `React 19` + `TypeScript`
+- Built a high-performance web application on `Next.js 16` + `React 19` + `TypeScript` and delivered it as a static export (`output: "export"`, timestamped tar.gz), so customer sites and intranets **need no Node runtime**
+- Contract-driven interfaces: every endpoint client is generated from the backend OpenAPI spec (**6,644** lines of types), so no request layer is hand-written and backend changes fail at compile time
+- Real-time behavior: 3s quote snapshots and 5s list polling with virtualized large tables, draggable column order, and URL-persisted views, so refreshes never interrupt work and views stay shareable
 - Designed collapsible tree view to display order hierarchy, supporting nested sub-order expansion/collapse, **improving order location efficiency**
-- Implemented K-line chart component: supporting multi-timeframe switching, zoom control, and tooltip positioning
-- Added one-click position liquidation feature: batch processing position data, supporting strategy selection and price range limits
-- Developed price input dirty tracking mechanism: preventing user manual edits from being overwritten, **improving user experience**
-- Implemented order auto-refresh: periodically fetching the latest order and trade data
-- Designed sortable columns with color coding: distinguishing order types (normal/cancelled/filled), **improving data readability**
+- Implemented K-line chart component: supporting multi-timeframe switching, zoom control, and tooltip positioning; one-click liquidation with strategy selection and price range limits
+- Developed price input dirty tracking mechanism: preventing user manual edits from being overwritten, **improving user experience**; sortable columns and color coding distinguish order types (normal/cancelled/filled)
+- 24 pages, **18,112** lines; **562** commits (**100%** of the repository)
 
-#### Channel Management
+#### Channel Management (hy-channel, 2025.10 ~ 2026.04)
 
-Channel configuration management system for managing channel parameter configuration and log monitoring.
+Channel, contract, and product management system for channel parameter configuration and log monitoring.
 
+- Reused the architecture template proven on Data Center, so delivery was markedly faster than the first system
 - Designed complex parameter configuration management architecture: implementing flexible field configuration based on dynamic form engine, **significantly improving development efficiency**
-- Designed and implemented channel configuration page: supporting batch configuration, parameter validation, and real-time preview
-- Developed channel log page: displaying channel operation logs in real-time, supporting time range filtering
-- Implemented responsive layout: adapting to desktop and mobile
+- Designed and implemented channel configuration page: batch configuration, parameter validation, and real-time preview; developed channel log page with time range filtering
+- Turned “build → configure → deliver” into a single command (nginx config + artifacts + dependencies), making delivery a repeatable process instead of manual steps
+- Implemented responsive layout for desktop and mobile; 19 pages, **7,772** lines, **217** commits (**100%** of the repository)
+
+#### Dashboard Builder (dashboard-master, 2026.07)
+
+Drag-and-drop dashboard builder with text / embed / image / video / map blocks, edit and view modes, and import / export.
+
+- Built drag-and-drop layout on TanStack Start SPA + `react-grid-layout` with unidirectional data flow and debounced persistence
+- Implemented a command palette, hotkeys, idle cursor hiding, fullscreen, and context menus
+- Shipped with Docker and CI: 87 commits, **4,593** lines
 
 ### Independent Developer (2023 ~ 2025)
 
