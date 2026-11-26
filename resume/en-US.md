@@ -133,7 +133,7 @@ Channel, contract, and product management system for channel parameter configura
 - Turned “build → configure → deliver” into a single command (nginx config + artifacts + dependencies), making delivery a repeatable process instead of manual steps
 - Implemented responsive layout for desktop and mobile; 19 pages, **7,772** lines, **217** commits (**100%** of the repository)
 
-#### Dashboard Builder (dashboard-master, 2026.07)
+#### [Dashboard Builder](https://dash.do.top) (dashboard-master, 2026.07)
 
 Drag-and-drop dashboard builder with text / embed / image / video / map blocks, edit and view modes, and import / export.
 
